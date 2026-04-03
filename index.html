@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>London Airport Time</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f4f8;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1a2e;
+      color: white;
+      padding: 28px 40px;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    header p  { margin-top: 6px; opacity: 0.55; font-size: 0.875rem; }
+
+    /* ── filter bar ── */
+    .filter-bar {
+      background: white;
+      border-bottom: 1px solid #e8edf2;
+      padding: 14px 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .filter-bar label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #888;
+      white-space: nowrap;
+    }
+    .filter-bar select {
+      height: 34px;
+      padding: 0 10px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #1a1a2e;
+      background: white;
+      cursor: pointer;
+      outline: none;
+      min-width: 140px;
+    }
+    .filter-bar select:focus { border-color: #2563eb; }
+    .filter-bar select:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .filter-divider {
+      width: 1px;
+      height: 24px;
+      background: #e8edf2;
+      margin: 0 4px;
+    }
+
+    .btn-reset {
+      height: 34px;
+      padding: 0 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #666;
+      background: white;
+      cursor: pointer;
+    }
+    .btn-reset:hover { border-color: #2563eb; color: #2563eb; }
+
+    .filter-count {
+      margin-left: auto;
+      font-size: 0.78rem;
+      color: #999;
+    }
+    .filter-count span { font-weight: 700; color: #1a1a2e; }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 40px;
+    }
+
+    /* ── stat cards ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 22px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    }
+    .stat-card .label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #888;
+      font-weight: 600;
+    }
+    .stat-card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-top: 6px;
+      line-height: 1;
+    }
+    .stat-card .sub {
+      font-size: 0.78rem;
+      color: #aaa;
+      margin-top: 5px;
+    }
+
+    /* ── chart cards ── */
+    .chart-card {
+      background: white;
+      border-radius: 12px;
+      padding: 22px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      margin-bottom: 24px;
+    }
+    .chart-card h2   { font-size: 0.95rem; font-weight: 700; }
+    .chart-card .desc { font-size: 0.78rem; color: #999; margin-top: 3px; margin-bottom: 12px; }
+
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    .charts-row .chart-card { margin-bottom: 0; }
+
+    /* ── empty state ── */
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: #bbb;
+      font-size: 0.9rem;
+    }
+
+    /* ── table ── */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    thead th {
+      text-align: left;
+      padding: 10px 14px;
+      background: #f8fafc;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #666;
+      border-bottom: 1px solid #eee;
+    }
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f3f3f3;
+      color: #333;
+    }
+    tbody tr:hover td { background: #fafbff; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.76rem;
+    }
+    .pill-fast   { background: #dcfce7; color: #166534; }
+    .pill-medium { background: #fef9c3; color: #854d0e; }
+    .pill-slow   { background: #fee2e2; color: #991b1b; }
+
+    footer {
+      text-align: center;
+      padding: 28px;
+      font-size: 0.72rem;
+      color: #bbb;
+    }
+
+    @media (max-width: 800px) {
+      .stats-row    { grid-template-columns: 1fr 1fr; }
+      .charts-row   { grid-template-columns: 1fr; }
+      .container    { padding: 16px 20px; }
+      header        { padding: 20px; }
+      .filter-bar   { padding: 12px 20px; gap: 10px; }
+      .filter-count { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      header        { padding: 16px; }
+      header h1     { font-size: 1.15rem; }
+      header p      { font-size: 0.78rem; }
+
+      .filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px 16px;
+        gap: 8px;
+      }
+      .filter-group {
+        justify-content: space-between;
+      }
+      .filter-group select {
+        flex: 1;
+        min-width: 0;
+      }
+      .filter-divider { display: none; }
+      .btn-reset { width: 100%; }
+
+      .container    { padding: 12px 16px; }
+
+      .stat-card          { padding: 14px 12px; }
+      .stat-card .value   { font-size: 1.5rem; }
+
+      .chart-card { padding: 16px 14px; }
+
+      table           { font-size: 0.78rem; }
+      thead th,
+      tbody td        { padding: 8px 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>London Airport Time</h1>
+  <p>Personal arrival records at London airports &mdash; time from landing to exit &mdash; 2017 to 2026</p>
+</header>
+
+<div class="filter-bar">
+  <div class="filter-group">
+    <label for="f-airport">Airport</label>
+    <select id="f-airport">
+      <option value="">All airports</option>
+      <option value="LHR">LHR — Heathrow</option>
+      <option value="LGW">LGW — Gatwick</option>
+      <option value="LCY">LCY — London City</option>
+      <option value="STN">STN — Stansted</option>
+    </select>
+  </div>
+  <div class="filter-divider"></div>
+  <div class="filter-group">
+    <label for="f-terminal">Terminal</label>
+    <select id="f-terminal">
+      <option value="">All terminals</option>
+      <option value="T2">T2</option>
+      <option value="T3">T3</option>
+      <option value="T4">T4</option>
+    </select>
+  </div>
+  <div class="filter-divider"></div>
+  <div class="filter-group">
+    <label for="f-airline">Airline</label>
+    <select id="f-airline">
+      <option value="">All airlines</option>
+    </select>
+  </div>
+  <div class="filter-divider"></div>
+  <button class="btn-reset" id="btn-reset">Reset</button>
+  <div class="filter-count">Showing <span id="f-count">—</span> arrivals</div>
+</div>
+
+<div class="container">
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="label">Total Arrivals</div>
+      <div class="value" id="s-total">—</div>
+      <div class="sub">recorded trips</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Average Wait</div>
+      <div class="value" id="s-avg">—</div>
+      <div class="sub">minutes to exit airport</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Longest Wait</div>
+      <div class="value" id="s-max">—</div>
+      <div class="sub" id="s-max-sub">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Shortest Wait</div>
+      <div class="value" id="s-min">—</div>
+      <div class="sub" id="s-min-sub">—</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <h2>Time to Exit Over Time</h2>
+    <div class="desc">Each point is one arrival. Hover for full details. Time covers landing to airport exit. Note the gap during COVID (2019–2021).</div>
+    <div id="chart-timeline"></div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <h2>Average Wait by Year</h2>
+      <div class="desc">Annual average time from landing to exit</div>
+      <div id="chart-year"></div>
+    </div>
+    <div class="chart-card">
+      <h2>Average Wait by Airport / Terminal</h2>
+      <div class="desc">Comparison across London's airports</div>
+      <div id="chart-airport"></div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <h2>All Arrivals</h2>
+    <div class="desc">Complete record &mdash; green &le;35 min, yellow &le;65 min, red &gt;65 min</div>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Date</th>
+          <th>Airport</th>
+          <th>Flight</th>
+          <th>Airline</th>
+          <th>Landed</th>
+          <th>Exited</th>
+          <th>Wait</th>
+        </tr>
+      </thead>
+      <tbody id="tbl"></tbody>
+    </table>
+    </div>
+  </div>
+
+</div>
+
+<footer>London Airport Time &middot; Built with Plotly.js &middot; Data: personal arrivals 2017–2026</footer>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const arrivals = [
+  { id:1,  date:"2017-05-07", loc:"LHR T4", airport:"LHR", terminal:"T4", flight:"RO391",  airline:"TAROM",             landed:"13:36", exited:"14:43", wait:67  },
+  { id:2,  date:"2017-05-30", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI161",  airline:"Air India",          landed:"07:39", exited:"08:16", wait:37  },
+  { id:3,  date:"2017-06-11", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"LO285",  airline:"LOT Polish",         landed:"21:52", exited:"22:44", wait:52  },
+  { id:4,  date:"2017-06-15", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"SK1507", airline:"SAS",                landed:"20:03", exited:"21:23", wait:80  },
+  { id:5,  date:"2017-06-18", loc:"LCY",    airport:"LCY", terminal:"",   flight:"KL997",  airline:"KLM",                landed:"19:33", exited:"20:00", wait:27  },
+  { id:6,  date:"2017-09-18", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI161",  airline:"Air India",          landed:"06:51", exited:"07:49", wait:58  },
+  { id:7,  date:"2017-10-01", loc:"LHR T3", airport:"LHR", terminal:"T3", flight:"AY3125", airline:"Finnair",            landed:"20:42", exited:"21:47", wait:65  },
+  { id:8,  date:"2017-10-10", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"SK1507", airline:"SAS",                landed:"19:31", exited:"20:01", wait:30  },
+  { id:9,  date:"2017-11-13", loc:"LGW",    airport:"LGW", terminal:"",   flight:"BA2707", airline:"British Airways",    landed:"12:00", exited:"13:00", wait:60  },
+  { id:10, date:"2017-12-05", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI111",  airline:"Air India",          landed:"18:21", exited:"19:02", wait:41  },
+  { id:11, date:"2017-12-19", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"SK1507", airline:"SAS",                landed:"18:59", exited:"20:04", wait:65  },
+  { id:12, date:"2018-01-01", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"LH902",  airline:"Lufthansa",          landed:"09:46", exited:"10:40", wait:54  },
+  { id:13, date:"2018-02-19", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"LH902",  airline:"Lufthansa",          landed:"09:47", exited:"10:14", wait:27  },
+  { id:14, date:"2018-02-25", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"SN2301", airline:"Brussels Airlines",  landed:"21:51", exited:"22:17", wait:26  },
+  { id:15, date:"2018-03-19", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI111",  airline:"Air India",          landed:"18:16", exited:"19:47", wait:91  },
+  { id:16, date:"2018-04-03", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"LH904",  airline:"Lufthansa",          landed:"10:46", exited:"11:38", wait:52  },
+  { id:17, date:"2018-05-08", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI161",  airline:"Air India",          landed:"07:19", exited:"08:24", wait:65  },
+  { id:18, date:"2018-05-28", loc:"STN",    airport:"STN", terminal:"",   flight:"FR2353", airline:"Ryanair",            landed:"17:10", exited:"17:58", wait:48  },
+  { id:19, date:"2018-07-19", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"A3608",  airline:"Aegean Airlines",    landed:"21:10", exited:"21:40", wait:30  },
+  { id:20, date:"2018-08-21", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"LH904",  airline:"Lufthansa",          landed:"10:26", exited:"11:02", wait:36  },
+  { id:21, date:"2018-09-10", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"UA938",  airline:"United Airlines",    landed:"10:57", exited:"11:46", wait:49  },
+  { id:22, date:"2021-12-15", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI151",  airline:"Air India",          landed:"11:30", exited:"13:03", wait:93  },
+  { id:23, date:"2022-11-14", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"SQ308",  airline:"Singapore Airlines", landed:"14:40", exited:"16:38", wait:118 },
+  { id:24, date:"2022-11-27", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"OS461",  airline:"Austrian Airlines",  landed:"13:14", exited:"14:15", wait:61  },
+  { id:25, date:"2022-12-07", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"A3608",  airline:"Aegean Airlines",    landed:"20:51", exited:"21:21", wait:30  },
+  { id:26, date:"2023-10-23", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"LH904",  airline:"Lufthansa",          landed:"10:40", exited:"12:05", wait:85  },
+  { id:27, date:"2023-11-23", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"A3608",  airline:"Aegean Airlines",    landed:"20:54", exited:"21:34", wait:40  },
+  { id:28, date:"2023-12-03", loc:"LGW",    airport:"LGW", terminal:"",   flight:"TP1330", airline:"TAP Portugal",       landed:"20:32", exited:"21:49", wait:77  },
+  { id:29, date:"2023-12-27", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI161",  airline:"Air India",          landed:"07:35", exited:"08:33", wait:58  },
+  { id:30, date:"2024-02-17", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI111",  airline:"Air India",          landed:"11:43", exited:"12:49", wait:66  },
+  { id:31, date:"2024-04-02", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI131",  airline:"Air India",          landed:"19:35", exited:"20:51", wait:76  },
+  { id:32, date:"2024-05-06", loc:"LGW",    airport:"LGW", terminal:"",   flight:"BA2571", airline:"British Airways",    landed:"10:05", exited:"10:44", wait:39  },
+  { id:33, date:"2024-07-14", loc:"LGW",    airport:"LGW", terminal:"",   flight:"AI145",  airline:"Air India",          landed:"18:58", exited:"20:05", wait:67  },
+  { id:34, date:"2024-09-25", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI131",  airline:"Air India",          landed:"22:03", exited:"22:48", wait:45  },
+  { id:35, date:"2024-11-15", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"LX316",  airline:"Swiss",              landed:"07:50", exited:"08:30", wait:40  },
+  { id:36, date:"2025-02-03", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"LH904",  airline:"Lufthansa",          landed:"10:34", exited:"11:11", wait:37  },
+  { id:37, date:"2025-04-21", loc:"LGW",    airport:"LGW", terminal:"",   flight:"TK1997", airline:"Turkish Airlines",   landed:"15:59", exited:"16:46", wait:47  },
+  { id:38, date:"2025-05-06", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI2017", airline:"Air India",          landed:"19:49", exited:"20:29", wait:40  },
+  { id:39, date:"2025-05-26", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"LO279",  airline:"LOT Polish",         landed:"17:30", exited:"18:12", wait:42  },
+  { id:40, date:"2025-07-18", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"A3604",  airline:"Aegean Airlines",    landed:"18:27", exited:"19:10", wait:43  },
+  { id:41, date:"2025-07-24", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"LH2474", airline:"Lufthansa",          landed:"12:27", exited:"13:00", wait:33  },
+  { id:42, date:"2025-08-19", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI129",  airline:"Air India",          landed:"10:14", exited:"11:11", wait:57  },
+  { id:43, date:"2025-12-30", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI111",  airline:"Air India",          landed:"13:56", exited:"14:31", wait:35  },
+  { id:44, date:"2026-03-16", loc:"LHR T2", airport:"LHR", terminal:"T2", flight:"AI129",  airline:"Air India",          landed:"15:40", exited:"16:30", wait:50  },
+];
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+function chartH(full) { return window.innerWidth < 600 ? (full ? 240 : 190) : (full ? 380 : 280); }
+
+// ── COLORS ───────────────────────────────────────────────────────────────────
+const locColor = {
+  "LHR T2": "#2563eb",
+  "LHR T3": "#7c3aed",
+  "LHR T4": "#db2777",
+  "LGW":    "#d97706",
+  "LCY":    "#059669",
+  "STN":    "#dc2626",
+};
+
+// ── POPULATE AIRLINE FILTER ──────────────────────────────────────────────────
+const airlines = [...new Set(arrivals.map(d => d.airline))].sort();
+const fAirline = document.getElementById("f-airline");
+airlines.forEach(a => {
+  const opt = document.createElement("option");
+  opt.value = a;
+  opt.textContent = a;
+  fAirline.appendChild(opt);
+});
+
+// ── FILTER LOGIC ─────────────────────────────────────────────────────────────
+function getFiltered() {
+  const ap  = document.getElementById("f-airport").value;
+  const tm  = document.getElementById("f-terminal").value;
+  const al  = document.getElementById("f-airline").value;
+  return arrivals.filter(d =>
+    (!ap || d.airport   === ap) &&
+    (!tm || d.terminal  === tm) &&
+    (!al || d.airline   === al)
+  );
+}
+
+// Disable terminal select when a non-LHR airport is chosen
+document.getElementById("f-airport").addEventListener("change", function () {
+  const tm = document.getElementById("f-terminal");
+  if (this.value && this.value !== "LHR") {
+    tm.value    = "";
+    tm.disabled = true;
+  } else {
+    tm.disabled = false;
+  }
+  renderAll(getFiltered());
+});
+document.getElementById("f-terminal").addEventListener("change", () => renderAll(getFiltered()));
+document.getElementById("f-airline").addEventListener("change",  () => renderAll(getFiltered()));
+document.getElementById("btn-reset").addEventListener("click", () => {
+  document.getElementById("f-airport").value  = "";
+  document.getElementById("f-terminal").value = "";
+  document.getElementById("f-terminal").disabled = false;
+  document.getElementById("f-airline").value  = "";
+  renderAll(getFiltered());
+});
+
+// ── RENDER ───────────────────────────────────────────────────────────────────
+function renderAll(data) {
+  renderStats(data);
+  renderTimeline(data);
+  renderYearChart(data);
+  renderAirportChart(data);
+  renderTable(data);
+  document.getElementById("f-count").textContent = data.length;
+}
+
+function renderStats(data) {
+  if (!data.length) {
+    ["s-total","s-avg","s-max","s-min"].forEach(id => document.getElementById(id).textContent = "—");
+    document.getElementById("s-max-sub").textContent = "";
+    document.getElementById("s-min-sub").textContent = "";
+    return;
+  }
+  const waits   = data.map(d => d.wait);
+  const avg     = Math.round(waits.reduce((a,b) => a+b, 0) / waits.length);
+  const maxWait = Math.max(...waits);
+  const minWait = Math.min(...waits);
+  const maxRow  = data.find(d => d.wait === maxWait);
+  const minRow  = data.find(d => d.wait === minWait);
+
+  document.getElementById("s-total").textContent   = data.length;
+  document.getElementById("s-avg").textContent     = avg + " min";
+  document.getElementById("s-max").textContent     = maxWait + " min";
+  document.getElementById("s-max-sub").textContent = maxRow.flight + " · " + maxRow.date;
+  document.getElementById("s-min").textContent     = minWait + " min";
+  document.getElementById("s-min-sub").textContent = minRow.flight + " · " + minRow.date;
+}
+
+function renderTimeline(data) {
+  if (!data.length) {
+    Plotly.react("chart-timeline", [], { height: 200, plot_bgcolor:"white", paper_bgcolor:"white",
+      annotations:[{ text:"No data matches the current filters", showarrow:false, font:{size:14,color:"#ccc"}, xref:"paper", yref:"paper", x:0.5, y:0.5 }] });
+    return;
+  }
+  const byLoc = {};
+  data.forEach(d => (byLoc[d.loc] = byLoc[d.loc] || []).push(d));
+
+  const traces = Object.entries(byLoc).map(([loc, rows]) => ({
+    name: loc,
+    x:    rows.map(d => d.date),
+    y:    rows.map(d => d.wait),
+    mode: "markers",
+    type: "scatter",
+    marker: { size: 11, color: locColor[loc] || "#888", opacity: 0.88, line: { width: 1.5, color: "white" } },
+    customdata: rows.map(d => [d.flight, d.airline, d.landed, d.exited]),
+    hovertemplate:
+      "<b>%{customdata[0]}</b> (%{customdata[1]})<br>" +
+      loc + "<br>Landed: %{customdata[2]} → Exited: %{customdata[3]}<br>" +
+      "<b>Wait: %{y} min</b><extra></extra>",
+  }));
+
+  Plotly.react("chart-timeline", traces, {
+    margin:       { t: 10, r: 10, b: 50, l: 55 },
+    xaxis:        { title: "", showgrid: true, gridcolor: "#f0f0f0", zeroline: false },
+    yaxis:        { title: "Minutes", showgrid: true, gridcolor: "#f0f0f0", zeroline: false, rangemode: "tozero" },
+    legend:       { orientation: "h", y: -0.18, font: { size: 12 } },
+    hovermode:    "closest",
+    plot_bgcolor: "white",
+    paper_bgcolor:"white",
+    height:       chartH(true),
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderYearChart(data) {
+  if (!data.length) {
+    Plotly.react("chart-year", [], { height: 280, plot_bgcolor:"white", paper_bgcolor:"white" });
+    return;
+  }
+  const byYear = {};
+  data.forEach(d => {
+    const yr = d.date.slice(0, 4);
+    (byYear[yr] = byYear[yr] || []).push(d.wait);
+  });
+  const years    = Object.keys(byYear).sort();
+  const yearAvgs = years.map(yr => Math.round(byYear[yr].reduce((a,b)=>a+b,0) / byYear[yr].length));
+  const yearCnts = years.map(yr => byYear[yr].length);
+
+  Plotly.react("chart-year", [{
+    x: years, y: yearAvgs, type: "bar",
+    marker: { color: "#2563eb", opacity: 0.85 },
+    customdata: yearCnts,
+    hovertemplate: "<b>%{x}</b><br>Avg wait: %{y} min<br>Trips: %{customdata}<extra></extra>",
+  }], {
+    margin: { t: 10, r: 10, b: 40, l: 55 },
+    xaxis:  { title: "", dtick: 1 },
+    yaxis:  { title: "Minutes", showgrid: true, gridcolor: "#f0f0f0", zeroline: false },
+    plot_bgcolor: "white", paper_bgcolor: "white",
+    height: chartH(false), bargap: 0.35,
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderAirportChart(data) {
+  if (!data.length) {
+    Plotly.react("chart-airport", [], { height: 280, plot_bgcolor:"white", paper_bgcolor:"white" });
+    return;
+  }
+  const byAp = {};
+  data.forEach(d => (byAp[d.loc] = byAp[d.loc] || []).push(d.wait));
+  const aps    = Object.keys(byAp).sort();
+  const avgs   = aps.map(a => Math.round(byAp[a].reduce((x,y)=>x+y,0) / byAp[a].length));
+  const counts = aps.map(a => byAp[a].length);
+
+  Plotly.react("chart-airport", [{
+    x: aps, y: avgs, type: "bar",
+    marker: { color: aps.map(a => locColor[a] || "#888"), opacity: 0.85 },
+    customdata: counts,
+    hovertemplate: "<b>%{x}</b><br>Avg wait: %{y} min<br>Trips: %{customdata}<extra></extra>",
+  }], {
+    margin: { t: 10, r: 10, b: 40, l: 55 },
+    xaxis:  { title: "" },
+    yaxis:  { title: "Minutes", showgrid: true, gridcolor: "#f0f0f0", zeroline: false },
+    plot_bgcolor: "white", paper_bgcolor: "white",
+    height: chartH(false), bargap: 0.4,
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById("tbl");
+  tbody.innerHTML = "";
+  if (!data.length) {
+    tbody.insertAdjacentHTML("beforeend",
+      `<tr><td colspan="8" class="empty">No arrivals match the current filters.</td></tr>`);
+    return;
+  }
+  data.forEach(d => {
+    const cls = d.wait <= 35 ? "pill-fast" : d.wait <= 65 ? "pill-medium" : "pill-slow";
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${d.id}</td>
+        <td>${d.date}</td>
+        <td>${d.loc}</td>
+        <td>${d.flight}</td>
+        <td>${d.airline}</td>
+        <td>${d.landed}</td>
+        <td>${d.exited}</td>
+        <td><span class="pill ${cls}">${d.wait} min</span></td>
+      </tr>`);
+  });
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+renderAll(arrivals);
+
+// Re-render charts on orientation change / resize so heights update
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => renderAll(getFiltered()), 250);
+});
+</script>
+
+</body>
+</html>
