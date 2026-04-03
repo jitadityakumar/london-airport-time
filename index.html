@@ -294,17 +294,17 @@
       <div class="sub">recorded trips</div>
     </div>
     <div class="stat-card">
-      <div class="label">Average Wait</div>
+      <div class="label">Average Duration</div>
       <div class="value" id="s-avg">—</div>
       <div class="sub">minutes to exit airport</div>
     </div>
     <div class="stat-card">
-      <div class="label">Longest Wait</div>
+      <div class="label">Longest Duration</div>
       <div class="value" id="s-max">—</div>
       <div class="sub" id="s-max-sub">—</div>
     </div>
     <div class="stat-card">
-      <div class="label">Shortest Wait</div>
+      <div class="label">Shortest Duration</div>
       <div class="value" id="s-min">—</div>
       <div class="sub" id="s-min-sub">—</div>
     </div>
@@ -318,12 +318,12 @@
 
   <div class="charts-row">
     <div class="chart-card">
-      <h2>Average Wait by Year</h2>
+      <h2>Average Duration by Year</h2>
       <div class="desc">Annual average time from landing to exit</div>
       <div id="chart-year"></div>
     </div>
     <div class="chart-card">
-      <h2>Average Wait by Airport / Terminal</h2>
+      <h2>Average Duration by Airport / Terminal</h2>
       <div class="desc">Comparison across London's airports</div>
       <div id="chart-airport"></div>
     </div>
@@ -512,7 +512,7 @@ function renderTimeline(data) {
     hovertemplate:
       "<b>%{customdata[0]}</b> (%{customdata[1]})<br>" +
       loc + "<br>Landed: %{customdata[2]} → Exited: %{customdata[3]}<br>" +
-      "<b>Wait: %{y} min</b><extra></extra>",
+      "<b>Duration: %{y} min</b><extra></extra>",
   }));
 
   Plotly.react("chart-timeline", traces, {
@@ -545,7 +545,7 @@ function renderYearChart(data) {
     x: years, y: yearAvgs, type: "bar",
     marker: { color: "#2563eb", opacity: 0.85 },
     customdata: yearCnts,
-    hovertemplate: "<b>%{x}</b><br>Avg wait: %{y} min<br>Trips: %{customdata}<extra></extra>",
+    hovertemplate: "<b>%{x}</b><br>Avg duration: %{y} min<br>Trips: %{customdata}<extra></extra>",
   }], {
     margin: { t: 10, r: 10, b: 40, l: 55 },
     xaxis:  { title: "", dtick: 1 },
@@ -570,7 +570,7 @@ function renderAirportChart(data) {
     x: aps, y: avgs, type: "bar",
     marker: { color: aps.map(a => locColor[a] || "#888"), opacity: 0.85 },
     customdata: counts,
-    hovertemplate: "<b>%{x}</b><br>Avg wait: %{y} min<br>Trips: %{customdata}<extra></extra>",
+    hovertemplate: "<b>%{x}</b><br>Avg duration: %{y} min<br>Trips: %{customdata}<extra></extra>",
   }], {
     margin: { t: 10, r: 10, b: 40, l: 55 },
     xaxis:  { title: "" },
